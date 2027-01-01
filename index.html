@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>You First</title>
+<meta name="description" content="A conversation game for two. One phone, two people, and better questions than the usual ones.">
+<meta property="og:title" content="You First">
+<meta property="og:description" content="A conversation for two people and one phone. It starts easy. It doesn’t stay there.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#f3f5f1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-6 -6 78 78'%3E%3Crect x='-6' y='-6' width='78' height='78' rx='14' fill='%23f3f5f1'/%3E%3Cpath d='M8 6H40V32H22L12 42V32H8ZM28 24H58V50H52V60L42 50H28Z' fill='%23ff4f7b' transform='translate(4 4)'/%3E%3Cpath d='M8 6H40V32H22L12 42V32H8ZM28 24H58V50H52V60L42 50H28Z' fill='none' stroke='%231f49d8' stroke-width='5' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="ink.css">
+<style>
+main{max-width:680px;min-height:100vh;min-height:100dvh;margin:auto;padding:10px 20px 0;display:flex;flex-direction:column}
+nav{display:flex;gap:8px;align-items:center;min-height:48px}nav span{flex:1;font-weight:700;font-size:17px;text-align:center}
+nav button{min-height:44px;padding:6px 14px;font-size:16px;border-width:2px}
+[hidden]{display:none!important}
+#app{flex:1;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;justify-content:space-between;min-height:44px;margin:2px 0 12px}
+.brand{font:400 16px/1.2 var(--slab);text-decoration:none}
+#lang button{min-height:44px;padding:6px 8px;border:0;background:none;font-size:16px;font-weight:600}
+#lang [aria-pressed=true]{text-decoration:underline;text-decoration-color:var(--pink);text-decoration-thickness:4px;text-underline-offset:5px}
+h1{font-size:clamp(54px,17.4vw,104px);line-height:1;letter-spacing:-.02em;margin-bottom:18px}
+h2{font-size:clamp(33px,9.4vw,52px);margin:10px 0 16px}
+h2:focus,.q:focus{outline:0}
+p{margin:0 0 12px}
+.stack{display:grid;gap:14px;margin-top:auto;padding:18px 5px 24px 0}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+/* The two of you. They start at the edges of the page and end up printed one over the other. */
+.pair{position:relative;height:var(--z);margin:0 -20px;overflow:hidden;--z:118px}
+.pair.big{--z:clamp(190px,34vh,300px);margin-block:auto}
+.pair>div{position:absolute;top:0;left:50%;width:calc(var(--z)*.95);height:var(--z);mix-blend-mode:multiply;transition:transform .8s cubic-bezier(.3,1.3,.5,1)}
+.pair svg{width:100%;height:100%;overflow:visible}
+.pair text{font:400 84px var(--slab);fill:#fff;text-anchor:middle}
+.turn{font:400 29px/1.05 var(--hand);color:var(--blue);margin:10px 0 14px}
+.card{position:relative;padding:20px 18px 22px;border-radius:4px;background:var(--pink-tint)}
+.card.b{background:var(--blue-tint)}
+.card.ab{background:linear-gradient(90deg,var(--pink-tint) 50%,var(--blue-tint) 50%)}
+.card i{position:absolute;bottom:100%;width:26px;height:20px;margin-left:-13px;background:var(--pink-tint);clip-path:polygon(50% 0,100% 100%,0 100%);transition:left .8s}
+.card .ib{background:var(--blue-tint)}
+.q{margin:0;font:400 clamp(25px,7vw,36px)/1.18 var(--slab);color:var(--ink);text-wrap:balance}
+.nudge{border:3px dashed var(--pink);border-radius:3px;padding:12px 14px 14px;margin-top:16px}
+#clock{margin-top:16px;width:100%}
+#clock.on{background:var(--pink-tint);font:400 34px/1 var(--slab);color:var(--blue);opacity:1}
+footer{position:sticky;bottom:0;margin:auto -20px 0;padding:14px 25px 18px 20px;background:var(--paper);display:grid;gap:14px}
+footer .two button{min-height:48px;font-size:17px;border-width:2px}
+fieldset{border:0;margin:0 0 20px;padding:0}legend{padding:0 0 7px;font-weight:700}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opts label{position:relative;flex:1 1 auto}
+.opts input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.opts span{display:grid;place-content:center;min-height:52px;padding:6px 10px;border:2px solid var(--blue);border-radius:3px;font-weight:700;font-size:17px;line-height:1.2;text-align:center;background:var(--paper)}
+.opts small{font-weight:500;font-size:15px}
+.opts input:checked+span{background:var(--blue);color:#fff;box-shadow:3px 3px 0 var(--pink)}
+.opts input:focus-visible+span{outline:4px solid var(--pink);outline-offset:3px}
+.names input{width:100%;min-height:54px;padding:8px 12px;font:600 18px var(--text);color:var(--ink);background:var(--paper);border:3px solid var(--pink);border-radius:3px}
+.names label:last-child input{border-color:var(--blue)}
+.names label{font-size:15px}
+input::placeholder{color:#62688f;opacity:1}
+.hint{font-size:16px;margin:8px 0 0}
+.say{font:400 31px/1.1 var(--hand);color:var(--blue);margin:0 0 16px}.say s{color:#535a86;margin-right:.3em}
+.note{font-size:16px}
+#juegos{min-height:231px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body><main>
+<nav hidden><button id="home"></button><span id="where"></span><button id="back"></button></nav>
+<div id="app"></div>
+<div id="juegos"></div>
+</main>
+<script async src="https://iramala.com/games.js" onerror="document.getElementById('juegos').style.display='none'"></script>
+<script src="questions.js"></script>
+<script src="ink.js"></script>
+<script>{
+const $=i=>document.getElementById(i),app=$('app'),KEY='you-first-1';
+const STUDY='https://doi.org/10.1177/0146167297234003';
+const T={
+en:{title:'You First',desc:'A conversation game for two. One phone, two people, and better questions than the usual ones.',
+ lede:'A conversation for two people and one phone. It starts with <s>the weather</s> <span class="hand">breakfast</span> and ends with things you don’t usually tell.',
+ start:'Start talking',cont:'Carry on where you were',menu:'Menu',back:'Back',lang:'Language',
+ setup:'Who’s talking?',who:'You are…',whos:['Just met','Friends','A couple'],len:'How long have you got?',lens:[['A while','12 questions, 20 minutes'],['All evening','36 questions, about an hour']],
+ names:'Your names',ph:['Pink','Blue'],hint:'Leave them blank and you’re Pink and Blue.',go:'Sit face to face',
+ levels:['Warming up','A bit closer','Face to face'],
+ says:['<s>So, what do you do?</s> Better questions.','<s>I’m fine.</s> No, really.','<s>It’s nothing.</s> Go on, tell me.'],
+ gates:['One of you reads the question aloud. The other answers first, then you swap and the reader answers too. Pass the phone after each question.','The questions get more personal now. Either of you can skip any of them, without saying why.','This is the last part, and the most honest one. Only go on if you both feel like it. Skipping is still fine.'],
+ begin:'First question',on:'Go on',more:'A few more like these first',stop:'Leave it here',
+ turn:(a,b)=>`${a} asks. ${b}, you first.`,both:'Both of you, at the same time.',
+ next:'Next question',dig:'Dig a bit more',skip:'Skip it',clock:'Start the minute',time:'Time’s up',try:'Before you move on, ask',
+ digs:['And what happened next?','What did you feel at that moment?','Who else knows that?','Would you do the same today?','Can you give me an example?','Why do you think that is?','What did you leave out?','And what would you like to happen?'],
+ end:'Phone down',last:'One last thing. Each say something about the other that you didn’t know when you sat down. Then carry on without us.',
+ count:n=>n===1?'You’ve talked your way through one question.':`You’ve talked your way through ${n} questions.`,again:'Start again',three:'Three more questions',
+ note:`Inspired by <a href="${STUDY}" target="_blank" rel="noopener">a 1997 study</a> by the psychologist Arthur Aron and his team. Pairs of students who barely knew each other felt closer after 45 minutes of increasingly personal questions than after the same time spent on small talk. The questions here are our own.`},
+es:{title:'Tú primero',desc:'Un juego de conversación para dos. Un móvil, dos personas y mejores preguntas que las de siempre.',
+ lede:'Una conversación para dos personas y un móvil. Empieza por <s>el tiempo</s> <span class="hand">el desayuno</span> y acaba en cosas que no se suelen contar.',
+ start:'Empezar a hablar',cont:'Seguir donde estabais',menu:'Menú',back:'Atrás',lang:'Idioma',
+ setup:'¿Quién habla?',who:'¿De qué os conocéis?',whos:['De nada aún','Amistad','Pareja'],len:'¿Cuánto tiempo tenéis?',lens:[['Un rato','12 preguntas, 20 minutos'],['Toda la tarde','36 preguntas, una hora']],
+ names:'Vuestros nombres',ph:['Rosa','Azul'],hint:'Si los dejáis en blanco, seréis Rosa y Azul.',go:'Sentaos cara a cara',
+ levels:['Para entrar en calor','Un poco más cerca','Cara a cara'],
+ says:['<s>¿Y a qué te dedicas?</s> Mejores preguntas.','<s>Todo bien.</s> No, de verdad.','<s>No es nada.</s> Venga, cuéntame.'],
+ gates:['Una persona lee la pregunta en voz alta. La otra contesta primero y luego contesta quien ha leído. Después de cada pregunta, pasad el móvil.','Ahora las preguntas son más personales. Cualquiera puede saltarse la que quiera, sin decir por qué.','Es la última parte, y la más sincera. Seguid solo si os apetece por igual. Saltarse preguntas sigue valiendo.'],
+ begin:'Primera pregunta',on:'Seguir',more:'Antes, unas cuantas más como estas',stop:'Dejarlo aquí',
+ turn:(a,b)=>`Pregunta ${a}. ${b}, tú primero.`,both:'Esta es a la vez.',
+ next:'Siguiente pregunta',dig:'Tirar del hilo',skip:'Saltar',clock:'Empezar el minuto',time:'Se acabó el minuto',try:'Antes de seguir, pregunta',
+ digs:['¿Y qué pasó después?','¿Qué sentiste en ese momento?','¿Quién más lo sabe?','¿Harías lo mismo hoy?','¿Me pones un ejemplo?','¿Por qué crees que es así?','¿Qué te has dejado sin contar?','¿Y qué te gustaría que pasara?'],
+ end:'Fuera el móvil',last:'Una última cosa. Decid algo de la otra persona que no sabíais al sentaros. Y luego seguid sin nosotros.',
+ count:n=>n===1?'Habéis hablado de una pregunta.':`Habéis hablado de ${n} preguntas.`,again:'Empezar otra vez',three:'Tres preguntas más',
+ note:`Inspirado en <a href="${STUDY}" target="_blank" rel="noopener">un estudio de 1997</a> del psicólogo Arthur Aron y su equipo. Parejas de estudiantes que apenas se conocían se sintieron más cerca después de 45 minutos de preguntas cada vez más personales que tras el mismo rato de charla sin importancia. Las preguntas de aquí son nuestras.`}};
+
+let lv=0;const ALL=[];
+for(const l of QUESTIONS.trim().split('\n')){if(l[0]==='#'){lv=l[1]-1;continue}const[w,en,es]=l.split('|'),k='&@'.includes(w[0])?w[0]:'';ALL.push({l:lv,k,who:k?w.slice(1):w,en,es})}
+const byId=new Map(ALL.map(q=>[q.en,q]));
+
+// view: home, setup, gate, play, end. list holds the questions of this conversation, i the one on screen, need how many each level asks for.
+const FRESH={view:'home',who:'n',len:0,names:['',''],used:[],list:[],i:0,need:[4,4,4],level:0,dig:-1,live:false};
+let S={...FRESH},L=new URLSearchParams(location.search).get('lang'),lock=null,tick=0;
+try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&Array.isArray(o.list)&&o.list.every(t=>byId.has(t))&&(o.view!=='play'||o.list[o.i]))S={...S,...o};if(!T[L])L=localStorage.getItem('lang')}catch{}
+if(!T[L])L='en';
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));localStorage.setItem('lang',L)}catch{}};
+const awake=async()=>{try{if(!lock||lock.released)lock=await navigator.wakeLock.request('screen')}catch{}};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.view==='play')awake()});
+const esc=s=>s.replace(/[&<>"]/g,c=>`&#${c.charCodeAt(0)};`);
+const name=i=>esc(S.names[i].trim()||T[L].ph[i]);
+const go=o=>{Object.assign(S,o);if(S.view==='play')awake();show()};
+
+const pool=l=>ALL.filter(q=>q.l===l&&(q.who==='*'||q.who.includes(S.who))&&!S.list.includes(q.en));
+// A question never seen on this phone, if there is one. Otherwise, the one seen longest ago.
+function draw(l){const p=pool(l);if(!p.length)return null;
+ const fresh=p.filter(q=>!S.used.includes(q.en)),q=fresh.length?fresh[Math.random()*fresh.length|0]:p.sort((a,b)=>S.used.indexOf(a.en)-S.used.indexOf(b.en))[0];
+ S.used=S.used.filter(t=>t!==q.en).concat(q.en);return q.en}
+const asked=l=>S.list.filter(t=>byId.get(t).l===l).length;
+function next(){
+ if(S.i<S.list.length-1)return go({i:S.i+1,dig:-1});
+ const l=byId.get(S.list[S.i]).l;
+ if(asked(l)<S.need[l])return deal(l);
+ l<2?go({view:'gate',level:l+1}):go({view:'end'})}
+function deal(l){const t=draw(l);if(!t)return l<2?go({view:'gate',level:l+1}):go({view:'end'});S.list.push(t);go({view:'play',i:S.list.length-1,dig:-1})}
+function more(l,n){S.need[l]=asked(l)+n;deal(l)}
+
+// The heads of the shared look (ink.js), one by one so that they can move.
+const HEAD='M-10 262-6 208Q-70 190-74 112-76 20 20 14 92 12 104 72L108 96 132 126Q136 134 122 137L118 138 126 150 98 158 122 176 112 188Q112 212 84 212L70 210 78 262Z';
+const half=(c,d,t,flip)=>`<svg viewBox="-80 5 218 258" aria-hidden="true"><g filter="url(#rough)"${flip?' transform="translate(58 0) scale(-1 1)"':''}><path d="${HEAD}" fill="${c}"/><path d="M-10 262-6 208Q-70 190-74 112-76 60-40 34-44 120 8 150 40 170 34 262Z" fill="url(#${d})"/><circle cx="80" cy="88" r="13" fill="#f3f5f1"/><circle cx="86" cy="89" r="6" fill="${c}"/></g>${t?`<text x="${flip?30:28}" y="128">${t}</text>`:''}</svg>`;
+// How far each head stands from the middle, in its own widths: near 0 they are one drawing, past 1.6 they leave the page.
+const gap=(t,big)=>big?.95-.5*t:1.5-.9*t;
+const put=g=>[`transform:translateX(${-50-g*100}%)`,`transform:translateX(${-50+g*100}%)`];
+let was=null;
+function pair(g,big){const from=put(was??g),to=put(g),n=S.names.map(s=>esc([...s.trim()][0]?.toUpperCase()||''));
+ if(was!==null&&was!==g)setTimeout(()=>document.querySelectorAll('.pair>div').forEach((e,i)=>e.style.cssText=to[i]),60);
+ was=g;
+ return`<div class="pair${big?' big':''}"><div style="${from[0]}">${half(INK.PINK,'dots',big?'':n[0])}</div><div style="${from[1]}">${half('#6d8cf0','dots2',big?'':n[1],1)}</div></div>`}
+const far=()=>S.list.length?Math.min(1,S.i/Math.max(1,S.need.reduce((a,b)=>a+b)-1)):0;
+
+function show(focus=true){clearInterval(tick);save();const t=T[L],v=S.view;
+ document.documentElement.lang=L;document.title=t.title;document.querySelector('meta[name=description]').content=t.desc;
+ document.querySelector('nav').hidden=v==='home';$('juegos').hidden=v!=='home';$('home').textContent=t.menu;$('back').textContent=t.back;
+ $('where').textContent=v==='play'?t.levels[byId.get(S.list[S.i]).l]:'';
+ ({home,setup,gate,play,end})[v](t);
+ if(focus){scrollTo(0,0);const h=app.querySelector('h2,.q');if(h){h.tabIndex=-1;h.focus({preventScroll:true})}}}
+// Adds one to the daily totals of Iramala Games. No names and no answers.
+const count=k=>window.IRAMALA?.count?.(k);
+const on=(id,f)=>$(id)&&$(id).addEventListener('click',f);
+
+function home(t){was=null;
+ app.innerHTML=`<div class="top"><a class="brand" href="https://iramala.com/${L==='es'?'?lang=es':''}">Iramala Games</a><div id="lang" role="group" aria-label="${t.lang}"><button lang="en" aria-pressed="${L==='en'}">English</button><button lang="es" aria-pressed="${L==='es'}">Español</button></div></div><h1>${t.title}</h1><p>${t.lede}</p>${pair(.86,1)}<div class="stack">${S.live?`<button id="cont">${t.cont}</button>`:''}<button class="main" id="start">${t.start}</button><p class="note">${t.note}</p></div>`;
+ for(const b of $('lang').children)b.onclick=()=>{L=b.lang;show(false);$('lang').querySelector(`[lang=${L}]`).focus({preventScroll:true})};
+ on('cont',()=>go({view:S.live}));on('start',()=>go({view:'setup'}))}
+
+function setup(t){was=null;
+ const radio=(n,i,val,on,html)=>`<label><input type="radio" name="${n}" value="${val}"${on?' checked':''}><span>${html}</span></label>`;
+ app.innerHTML=`<h2>${t.setup}</h2><form id="form" style="display:contents"><fieldset><legend>${t.who}</legend><div class="opts">${t.whos.map((w,i)=>radio('who',i,'nfc'[i],S.who==='nfc'[i],w)).join('')}</div></fieldset><fieldset><legend>${t.len}</legend><div class="opts">${t.lens.map(([a,b],i)=>radio('len',i,i,S.len===i,`${a}<small>${b}</small>`)).join('')}</div></fieldset><fieldset><legend>${t.names}</legend><div class="two names">${[0,1].map(i=>`<label><input name="n${i}" aria-label="${t.ph[i]}" placeholder="${t.ph[i]}" value="${esc(S.names[i])}" maxlength="14" autocomplete="off" autocapitalize="words" enterkeyhint="done"></label>`).join('')}</div><p class="hint">${t.hint}</p></fieldset><div class="stack"><button class="main">${t.go}</button></div></form>`;
+ $('form').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target),len=+f.get('len'),n=len?12:4;
+  go({view:'gate',level:0,who:f.get('who'),len,names:[f.get('n0'),f.get('n1')],need:[n,n,n],list:[],i:0,dig:-1,live:false})}}
+
+function gate(t){const l=S.level;if(l)S.live='gate';save();
+ app.innerHTML=`${pair(gap(far(),1),1)}<h2>${t.levels[l]}</h2><p class="say">${t.says[l]}</p><p>${t.gates[l]}</p><div class="stack"><button class="main" id="go">${l?t.on:t.begin}</button>${l&&pool(l-1).length?`<button id="more">${t.more}</button>`:''}${l?`<button id="stop">${t.stop}</button>`:''}</div>`;
+ on('go',()=>{if(!l)count('start');deal(l)});on('more',()=>more(l-1,2));on('stop',()=>go({view:'end'}))}
+
+function play(t){S.live='play';save();
+ const q=byId.get(S.list[S.i]),a=S.i%2,g=gap(far());
+ const at=i=>`left:calc(50% + ${i?'':'-'}min(${(g*112).toFixed(1)}px,50% - 26px))`;
+ app.innerHTML=`${pair(g)}<p class="turn">${q.k?t.both:t.turn(name(a),name(1-a))}</p><div class="card ${q.k?'ab':a?'b':''}">${q.k||!a?`<i style="${at(0)}"></i>`:''}${q.k||a?`<i class="ib" style="${at(1)}"></i>`:''}<p class="q">${q[L]}</p></div>${q.k==='@'?`<button id="clock">${t.clock}</button>`:''}${S.dig<0?'':`<div class="nudge" role="status"><b>${t.try}</b><br>${t.digs[S.dig]}</div>`}<div style="height:18px"></div><footer><button class="main" id="next">${t.next}</button><div class="two"><button id="dig">${t.dig}</button><button id="skip">${t.skip}</button></div></footer>`;
+ on('next',next);
+ on('dig',()=>{S.dig=(S.dig<0?Math.random()*t.digs.length|0:S.dig+1)%t.digs.length;show(false);$('dig').focus({preventScroll:true});document.querySelector('.nudge').scrollIntoView({block:'center'})});
+ on('skip',()=>{const n=draw(q.l);if(n){S.list[S.i]=n;return go({dig:-1})}S.list.splice(S.i,1);
+  // Nothing left to swap it for: carry on with whatever comes next.
+  if(S.i<S.list.length)return go({dig:-1});S.i=Math.max(0,S.list.length-1);q.l<2?go({view:'gate',level:q.l+1}):go({view:'end'})});
+ on('clock',()=>{const b=$('clock'),until=Date.now()+6e4;b.disabled=true;b.className='on';const f=()=>{const s=Math.ceil((until-Date.now())/1000);b.textContent=s>0?s:t.time;if(s<=0){clearInterval(tick);try{navigator.vibrate&&navigator.vibrate(400)}catch{}}};f();tick=setInterval(f,250)})}
+
+function end(t){if(S.live)count('finish');S.live=false;save();
+ app.innerHTML=`${pair(.06,1)}<h2>${t.end}</h2><p>${t.last}</p><p><b>${t.count(S.list.length)}</b></p><div class="stack"><button class="main" id="again">${t.again}</button>${pool(2).length&&asked(2)?`<button id="three">${t.three}</button>`:''}<p class="note">${t.note}</p></div>`;
+ on('again',()=>go({view:'setup'}));on('three',()=>more(2,3))}
+
+on('home',()=>go({view:'home'}));
+on('back',()=>{const v=S.view;
+ if(v==='setup'||v==='gate'&&!S.level)return go({view:v==='setup'?'home':'setup'});
+ if(v==='play'&&S.i)return go({i:S.i-1,dig:-1});
+ if(v==='play')return go({view:'gate',level:0,list:[],live:false});
+ go({view:'play',i:S.list.length-1,dig:-1})});
+show(false);
+}</script></body></html>
